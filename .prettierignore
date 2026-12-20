@@ -1,0 +1,8 @@
+dist/
+node_modules/
+*.blade.php
+*.json
+*.md
+# Blueprint's own files: kept in the format its documentation and parser expect
+**/conf.yml
+**/components/Components.yml

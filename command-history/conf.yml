@@ -1,0 +1,37 @@
+info:
+  name: "Kyu Command History"
+  identifier: "kyucommandhistory"
+  description: "Console command history with who ran each command and when"
+  flags: ""
+  version: "1.0.0"
+  target: "beta-2026-08"
+  author: "Kyu Hub"
+  icon: "assets/icon.png"
+  website: "https://discord.gg/cqkNk6KCNW"
+
+admin:
+  view: "admin/view.blade.php"
+  controller: ""
+  css: ""
+  wrapper: ""
+
+dashboard:
+  css: ""
+  wrapper: ""
+  components: "components"
+
+data:
+  directory: ""
+  public: ""
+  console: ""
+
+requests:
+  views: ""
+  app: ""
+  routers:
+    application: ""
+    client: ""
+    web: ""
+
+database:
+  migrations: ""

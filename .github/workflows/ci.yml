@@ -1,0 +1,62 @@
+# Style and lint, then, on every supported Pterodactyl version (with the Blueprint release from conf.yml): the
+# component compiles with TypeScript against the panel's own types.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Prettier
+        run: npx prettier --check .
+      - name: ESLint
+        run: npx eslint --max-warnings 0 .
+      - name: No Blueprint placeholders by accident
+        run: bash tools/check-placeholders.sh
+      - name: shellcheck
+        run: shellcheck -S warning tools/*.sh
+
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pterodactyl: [v1.15.2, v1.15.3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Pterodactyl + Blueprint (release from conf.yml)
+        run: |
+          . tools/extensions.sh
+          bp=$(blueprint_target command-history)
+          [ -n "$bp" ] || { echo "no target in conf.yml" >&2; exit 1; }
+          echo "Blueprint $bp"
+          git clone -q --depth 1 --branch "${{ matrix.pterodactyl }}" https://github.com/pterodactyl/panel.git "$RUNNER_TEMP/panel"
+          curl -fsSL -o "$RUNNER_TEMP/release.zip" "https://github.com/BlueprintFramework/framework/releases/download/$bp/release.zip"
+          unzip -q -o "$RUNNER_TEMP/release.zip" -d "$RUNNER_TEMP/panel"
+      - name: Component compiles (TypeScript)
+        run: |
+          (cd "$RUNNER_TEMP/panel" && npx -y yarn@1.22.22 install --frozen-lockfile --ignore-scripts --silent --network-timeout 600000)
+          PANEL="$RUNNER_TEMP/panel" bash tools/check-types.sh
